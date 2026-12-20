@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Contas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Controle de Contas</h1>
+
+        <section class="summary">
+            <div>
+                <span class="label">Pendente de Pagamento</span>
+                <strong id="total-pending">R$ 0,00</strong>
+            </div>
+            <div>
+                <span class="label">Pagamento Confirmado</span>
+                <strong id="total-paid">R$ 0,00</strong>
+            </div>
+        </section>
+
+        <div id="feedback" class="feedback" role="alert" hidden></div>
+
+        <section>
+            <div class="section-head">
+                <h2>Vencimentos</h2>
+                <select id="status-filter" aria-label="Filtrar por status">
+                    <option value="ALL">Todas</option>
+                    <option value="PENDING">Pendentes</option>
+                    <option value="PAID">Pagas</option>
+                </select>
+            </div>
+            <ul id="bill-list" class="bill-list"></ul>
+            <p id="empty-message" class="empty" hidden>Nenhuma conta cadastrada ainda.</p>
+        </section>
+
+        <section>
+            <h2>Nova conta</h2>
+            <form id="bill-form">
+                <input name="description" placeholder="Descrição Ex: Fatura do cartão" required >
+                <input name="category" placeholder="Categoria Ex: Cartão" required >
+                <input name="amount" type="number" step="0.01" min="0.01" placeholder="Valor (R$) - opcional">
+                <input name="dueDate" type="date">
+                <input name="note" placeholder="Observação ">
+                <label class="check">
+                    <input name="recurring" type="checkbox">
+                    Conta de todo mês
+                </label>
+                <button type="submit">Adicionar</button>
+            </form>
+            <button id="launch-next" class="secondary" type="button">
+                Lançar vencimentos do mês seguinte
+            </button>
+        </section>
+    </main>
+    <script src="app.js"></script>
+    
+</body>
+</html>

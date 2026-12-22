@@ -1,3 +1,14 @@
+const editModal = document.getElementById("edit-modal");
+const editForm = document.getElementById("edit-form");
+const editAmount = document.getElementById("edit-amount");
+const editDescription = document.getElementById("edit-description");
+const editCurrent = document.getElementById("edit-current");
+const editCancel = document.getElementById("edit-cancel");
+const editSave = document.getElementById("edit-save");
+const editError = document.getElementById("edit-error");
+
+let editingBillId = null;
+
 const listEl = document.getElementById("bill-list");
 const emptyEl = document.getElementById("empty-message");
 const totalPendingEl = document.getElementById("total-pending");
@@ -65,6 +76,7 @@ function render(bills) {
   listEl.innerHTML = "";
   for (const bill of sorted) {
     const isPaid = bill.status === "PAID";
+    const isPending = bill.status === "PENDING";
     const li = document.createElement("li");
     li.className = `bill${isPaid ? " paid" : ""}`;
     li.innerHTML = `
@@ -73,6 +85,10 @@ function render(bills) {
         <div class="meta"></div>
       </div>
       <div class="amount"></div>
+      ${isPending
+        ? '<button class="small edit" type="button">Editar</button>'
+        :''
+      }
       <button class="small toggle" type="button"></button>
       <button class="small danger remove" type="button">Excluir</button>
     `;
@@ -84,6 +100,25 @@ function render(bills) {
       (isPaid && bill.paidDate ? ` · pago em ${formatDate(bill.paidDate)}` : "") +
       (bill.note ? ` · ${bill.note}` : "");
     li.querySelector(".amount").textContent = formatBRL(bill.amount);
+
+    if (isPending) {
+        const editButton = li.querySelector(".edit");
+
+        editButton.addEventListener("click", () => {
+            editingBillId = bill.id;
+
+            editDescription.textContent = bill.description;
+            editCurrent.textContent =
+                `Valor atual: ${formatBRL(bill.amount)}`;
+
+            editAmount.value = bill.amount ?? "";
+            editError.hidden = true;
+
+            editModal.showModal();
+            editAmount.focus();
+            editAmount.select();
+        });
+    }
 
     const toggle = li.querySelector(".toggle");
     toggle.textContent = isPaid ? "Desfazer" : "Marcar paga";
@@ -180,6 +215,53 @@ document.getElementById("launch-next").addEventListener("click", async () => {
   } catch (err) {
     showFeedback(err.message, "error");
   }
+});
+
+editCancel.addEventListener("click", () => {
+    editModal.close();
+});
+
+editForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (editSave.disabled) return;
+
+    const amount = editAmount.valueAsNumber;
+
+    if (!Number.isFinite(amount)) {
+        editError.textContent = "Informe um valor válido.";
+        editError.hidden = false;
+        return;
+    }
+
+    editSave.disabled = true;
+    editError.hidden = true;
+
+    try {
+        await api(`/api/bills/${editingBillId}/amount`, {
+            method: "PATCH",
+            body: JSON.stringify({ amount }),
+        });
+
+        editModal.close();
+
+        showFeedback("Valor atualizado com sucesso.");
+    } catch (err) {
+        editError.textContent = err.message;
+        editError.hidden = false;
+        return;
+    } finally {
+        editSave.disabled = false;
+    }
+
+    try {
+        await load();
+    } catch (err) {
+        showFeedback(
+            "Valor salvo, mas não foi possível atualizar a lista.",
+            "error"
+        );
+    }
 });
 
 load().catch((err) => showFeedback(err.message, "error"));

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/bills")
@@ -30,6 +31,9 @@ public class BillController {
     }
 
     public record LaunchRequest(int year, int month) {
+    }
+
+    public record UpdateAmountRequest(BigDecimal amount) {
     }
 
     @GetMapping
@@ -56,6 +60,14 @@ public class BillController {
     public ResponseEntity<Bill> create(@RequestBody Bill bill) {
         Bill created = billService.create(bill);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PatchMapping("/{id}/amount")
+    public Bill updateAmount(
+        @PathVariable Long id,
+        @RequestBody UpdateAmountRequest request) {
+
+        return billService.updateAmount(id, request.amount());
     }
 
     @PatchMapping("/{id}/pay")

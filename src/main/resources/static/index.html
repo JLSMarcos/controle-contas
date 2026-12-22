@@ -55,6 +55,38 @@
             </button>
         </section>
     </main>
+
+    <dialog id="edit-modal">
+        <form id="edit-form">
+            <h2>Editar valor</h2>
+
+            <strong id="edit-description"></strong>
+
+            <p id="edit-current"></p>
+
+            <label for="edit-amount">Novo valor (R$)</label>
+
+            <input
+                id="edit-amount"
+                type="number"
+                step="any"
+                required
+                placeholder="Informe o valor"
+            >
+
+            <p id="edit-error" role="alert" hidden></p>
+
+            <div class="modal-actions">
+                <button type="button" id="edit-cancel">
+                    Cancelar
+                </button>
+
+                <button type="submit" id="edit-save">
+                    Salvar
+                </button>
+            </div>
+        </form>
+    </dialog>
     <script src="app.js"></script>
     
 </body>

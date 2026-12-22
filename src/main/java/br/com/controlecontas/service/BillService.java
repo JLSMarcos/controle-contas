@@ -12,6 +12,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.math.BigDecimal;
 
 @Service
 public class BillService {
@@ -56,6 +57,21 @@ public class BillService {
         if (bill.isRecurring() && bill.getDueDay() == null && bill.getDueDate() != null) {
             bill.setDueDay(bill.getDueDate().getDayOfMonth());
         }
+        return billRepository.save(bill);
+    }
+
+    @Transactional
+    public Bill updateAmount(Long id, BigDecimal amount) {
+        Bill bill = findById(id);
+
+        if (bill.getStatus() != BillStatus.PENDING) {
+            throw new IllegalStateException(
+                "Somente contas pendentes podem ser editadas"
+            );
+        }
+
+        bill.setAmount(amount);
+
         return billRepository.save(bill);
     }
 

@@ -78,12 +78,24 @@ section {
 
 .bill {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+.bill.paid {
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+}
+
+button.edit {
+  background: #475569;
+}
+
+button.edit:hover {
+  background: #334155;
 }
 
 .bill.paid .name { text-decoration: line-through; color: var(--muted); }
@@ -130,5 +142,67 @@ button.danger { background: var(--danger); }
 
 @media (max-width: 600px) {
   .summary, form { grid-template-columns: 1fr; }
-  .bill { grid-template-columns: 1fr auto; }
+  .bill,
+  .bill.paid {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+#edit-modal {
+  width: min(400px, 90%);
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+
+#edit-modal::backdrop {
+  background: rgba(15, 23, 42, 0.5);
+}
+
+#edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+#edit-form h2 {
+  margin: 0;
+}
+
+#edit-description {
+  font-size: 1.1rem;
+}
+
+#edit-current {
+  margin: 0;
+  color: var(--muted);
+}
+
+#edit-amount {
+  font-size: 1.2rem;
+  padding: 0.8rem;
+}
+
+#edit-error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+#edit-cancel {
+  background: #64748b;
+}
+
+#edit-save:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }

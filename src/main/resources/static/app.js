@@ -15,6 +15,7 @@ const totalPendingEl = document.getElementById("total-pending");
 const totalPaidEl = document.getElementById("total-paid");
 const statusFilterEl = document.getElementById("status-filter");
 const feedbackEl = document.getElementById("feedback");
+const paymentAnnouncementEl = document.getElementById("payment-announcement");
 
 const formatBRL = (value) =>
   value == null
@@ -81,24 +82,55 @@ function render(bills) {
     li.className = `bill${isPaid ? " paid" : ""}`;
     li.innerHTML = `
       <div class="info">
-        <div class="name"></div>
-        <div class="meta"></div>
+          <div class="bill-details">
+            <div class="name"></div>
+            <div class="meta"></div>
+          </div>
       </div>
       <div class="amount"></div>
       ${isPending
         ? '<button class="small edit" type="button">Editar</button>'
         :''
       }
-      <button class="small toggle" type="button"></button>
+
+      <button class="small toggle" type="button">
+        ${isPaid ? 'Desfazer' : 'Marcar como paga'}
+      </button>
+
       <button class="small danger remove" type="button">Excluir</button>
     `;
 
     li.querySelector(".name").textContent = bill.description;
-    li.querySelector(".meta").textContent =
-      `${bill.category || "Geral"} · Vence em ${formatDate(bill.dueDate)}` +
-      (bill.recurring ? ` · todo mês (dia ${bill.dueDay ?? "-"})` : "") +
-      (isPaid && bill.paidDate ? ` · pago em ${formatDate(bill.paidDate)}` : "") +
-      (bill.note ? ` · ${bill.note}` : "");
+
+    const meta = li.querySelector(".meta");
+
+    const dueDateText = bill.dueDate
+      ? `Vence em ${formatDate(bill.dueDate)}`
+      : "Sem Vencimento";
+
+    meta.textContent =
+      `${bill.category || "Geral"} · ${dueDateText}` +
+      (bill.recurring ? ` · todo mês (dia ${bill.dueDay ?? "-"})` : "");
+
+      if (isPaid) {
+        const paymentStatus = document.createElement("span");
+        paymentStatus.className = "payment-status";
+        paymentStatus.textContent = bill.paidDate
+          ? `✓ Pago em ${formatDate(bill.paidDate)}`
+          : "✓ Pago";
+
+        meta.appendChild(paymentStatus);
+      }
+
+      if (bill.note) {
+        const note = document.createElement("span");
+
+        note.className = "bill-note";
+        note.textContent = bill.note;
+
+        meta.appendChild(note);
+      }
+
     li.querySelector(".amount").textContent = formatBRL(bill.amount);
 
     if (isPending) {
@@ -121,16 +153,61 @@ function render(bills) {
     }
 
     const toggle = li.querySelector(".toggle");
-    toggle.textContent = isPaid ? "Desfazer" : "Marcar paga";
+
+    toggle.id = `payment-toggle-${bill.id}`;
+
+    const action = isPaid ? "Desfazer pagamento" : "Marcar como paga";
+
+    toggle.setAttribute("aria-label", `${action}: ${bill.description}`);
+
+    let paymentUpdate = false;
+
     toggle.addEventListener("click", async () => {
+      if (toggle.disabled) return;
+
+      const hadFocus = document.activeElement === toggle;
+
+      toggle.disabled = true;
+      toggle.setAttribute("aria-busy", "true");
+
       try {
         clearFeedback();
-        const endpoint = isPaid ? `/api/bills/${bill.id}/reopen` : `/api/bills/${bill.id}/pay`;
-        await api(endpoint, { method: "PATCH" });
-        showFeedback(isPaid ? "Conta reaberta." : "Conta marcada como paga.");
+        paymentAnnouncementEl.textContent = "";
+
+        if (!paymentUpdate) {
+          const endpoint = isPaid
+            ? `/api/bills/${bill.id}/reopen`
+            : `/api/bills/${bill.id}/pay`;
+
+          await api(endpoint, { method: "PATCH"});
+          paymentUpdate = true;
+        }
+
         await load();
+
+        paymentAnnouncementEl.textContent = isPaid
+          ? `Pagamento de ${bill.description} desfeito.`
+          : `Pagamento de ${bill.description} confirmado.`;
+
       } catch (err) {
-        showFeedback(err.message, "error");
+        if (paymentUpdate) {
+          toggle.textContent = "Atualizar lista";
+          toggle.removeAttribute("aria-label");
+          showFeedback(
+            "Alteração salva. Clique em Atualizar lista para conferir.",
+            "error"
+          );
+        } else {
+          showFeedback(err.message, "error");
+        }
+      } finally {
+        toggle.removeAttribute("aria-busy");
+        toggle.disabled = false;
+
+        if (hadFocus && document.activeElement === document.body) {
+          const updateToggle = document.getElementById(toggle.id);
+          (updateToggle ?? statusFilterEl).focus();
+        }
       }
     });
 
@@ -138,9 +215,10 @@ function render(bills) {
       if (!confirm(`Excluir "${bill.description}"?`)) return;
       try {
         clearFeedback();
+        paymentAnnouncementEl.textContent = "";
         await api(`/api/bills/${bill.id}`, { method: "DELETE" });
-        showFeedback("Conta excluída.");
         await load();
+        paymentAnnouncementEl.textContent = "Conta Excluída";
       } catch (err) {
         showFeedback(err.message, "error");
       }

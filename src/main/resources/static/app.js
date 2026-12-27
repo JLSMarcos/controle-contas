@@ -94,10 +94,14 @@ function render(bills) {
       }
 
       <button class="small toggle" type="button">
-        ${isPaid ? 'Desfazer' : 'Marcar como paga'}
+        ${isPaid ? 'Desfazer Pagamento' : 'Marcar como paga'}
       </button>
 
-      <button class="small danger remove" type="button">Excluir</button>
+      ${isPending
+        ? '<button class="small danger remove" type="button">Excluir</button>'
+        : ''
+      }
+
     `;
 
     li.querySelector(".name").textContent = bill.description;
@@ -211,7 +215,7 @@ function render(bills) {
       }
     });
 
-    li.querySelector(".remove").addEventListener("click", async () => {
+    li.querySelector(".remove")?.addEventListener("click", async () => {
       if (!confirm(`Excluir "${bill.description}"?`)) return;
       try {
         clearFeedback();

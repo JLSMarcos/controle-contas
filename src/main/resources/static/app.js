@@ -7,7 +7,16 @@ const editCancel = document.getElementById("edit-cancel");
 const editSave = document.getElementById("edit-save");
 const editError = document.getElementById("edit-error");
 
+const deleteModal = document.getElementById("delete-modal");
+const deleteForm = document.getElementById("delete-form");
+const deleteDescription = document.getElementById("delete-description");
+const deleteAmount = document.getElementById("delete-amount");
+const deleteCancel = document.getElementById("delete-cancel");
+const deleteConfirm = document.getElementById("delete-confirm");
+const deleteError = document.getElementById("delete-error");
+
 let editingBillId = null;
+let deletingBillId = null;
 
 const listEl = document.getElementById("bill-list");
 const emptyEl = document.getElementById("empty-message");
@@ -215,17 +224,16 @@ function render(bills) {
       }
     });
 
-    li.querySelector(".remove")?.addEventListener("click", async () => {
-      if (!confirm(`Excluir "${bill.description}"?`)) return;
-      try {
-        clearFeedback();
-        paymentAnnouncementEl.textContent = "";
-        await api(`/api/bills/${bill.id}`, { method: "DELETE" });
-        await load();
-        paymentAnnouncementEl.textContent = "Conta Excluída";
-      } catch (err) {
-        showFeedback(err.message, "error");
-      }
+    li.querySelector(".remove")?.addEventListener("click", () => {
+      deletingBillId = bill.id;
+
+      deleteDescription.textContent = bill.description;
+      deleteAmount.textContent = `Valor: ${formatBRL(bill.amount)}`;
+
+      deleteError.hidden = true;
+
+      deleteModal.showModal();
+
     });
 
     listEl.appendChild(li);
@@ -296,6 +304,56 @@ document.getElementById("launch-next").addEventListener("click", async () => {
     await load();
   } catch (err) {
     showFeedback(err.message, "error");
+  }
+});
+
+deleteCancel.addEventListener("click", () => {
+  deleteModal.close();
+});
+
+deleteModal.addEventListener("cancel", (event) => {
+  if (deleteConfirm.disabled) {
+    event.preventDefault();
+  }
+});
+
+deleteForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (deleteConfirm.disabled || deletingBillId == null) return;
+
+  deleteConfirm.disabled = true;
+  deleteCancel.disabled = true;
+  deleteError.hidden = true;
+
+  clearFeedback();
+  paymentAnnouncementEl.textContent = "";
+
+  try {
+    await api(`/api/bills/${deletingBillId}`, {
+      method: "DELETE",
+    });
+  } catch (err) {
+    deleteError.textContent = err.message;
+    deleteError.hidden = false;
+    return;
+  } finally {
+    deleteConfirm.disabled = false;
+    deleteCancel.disabled = false;
+  }
+
+  deletingBillId = null;
+  deleteModal.close();
+
+  paymentAnnouncementEl.textContent = "Conta excluída.";
+
+  try {
+    await load();
+  } catch {
+    showFeedback(
+      "Conta excluída. Recarregue a página para atualizar a lista.",
+      "error"
+    );
   }
 });
 

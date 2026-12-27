@@ -268,7 +268,8 @@ button.danger { background: var(--danger); }
   }
 }
 
-#edit-modal {
+#edit-modal,
+#delete-modal {
   width: min(400px, 90%);
   padding: 1.5rem;
   border: 1px solid var(--border);
@@ -278,25 +279,31 @@ button.danger { background: var(--danger); }
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
 }
 
-#edit-modal::backdrop {
+#edit-modal::backdrop,
+#delete-modal::backdrop {
   background: rgba(15, 23, 42, 0.5);
 }
 
-#edit-form {
+#edit-form,
+#delete-form {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-#edit-form h2 {
+#edit-form h2,
+#delete-form h2 {
   margin: 0;
 }
 
-#edit-description {
+#edit-description,
+#delete-description {
   font-size: 1.1rem;
+  overflow-wrap: anywhere;
 }
 
-#edit-current {
+#edit-current,
+#delete-amount {
   margin: 0;
   color: var(--muted);
 }
@@ -306,7 +313,8 @@ button.danger { background: var(--danger); }
   padding: 0.8rem;
 }
 
-#edit-error {
+#edit-error,
+#delete-error {
   color: var(--danger);
   margin: 0;
 }
@@ -314,15 +322,31 @@ button.danger { background: var(--danger); }
 .modal-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.5rem;
 }
 
-#edit-cancel {
+#edit-cancel,
+#delete-cancel {
   background: #64748b;
 }
 
-#edit-save:disabled {
+#edit-save:disabled,
+#delete-confirm:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+
+#delete-form p {
+  margin: 0;
+}
+
+#delete-warning {
+  background: #fdecea;
+  border: 1px solid #f5c2c0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  color: var(--danger);
+  font-size: 0.9rem;
 }

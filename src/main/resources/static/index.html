@@ -43,7 +43,7 @@
         </section>
 
         <section>
-            <h2>Nova conta</h2>
+            <h2>Lançar Nova conta</h2>
             <form id="bill-form">
                 <input name="description" placeholder="Descrição Ex: Fatura do cartão" required >
                 <input name="category" placeholder="Categoria Ex: Cartão" required >
@@ -92,6 +92,40 @@
                 </button>
             </div>
         </form>
+    </dialog>
+    <dialog id="delete-modal"
+            aria-labelledby="delete-title"
+            aria-describedby="delete-warning">
+        <form id="delete-form">
+            <h2 id="delete-title">
+                Excluir Conta
+            </h2>
+
+            <strong id="delete-description"></strong>
+
+            <p id="delete-amount"></p>
+
+            <p>
+                Deseja realmente excluir esta conta?
+            </p>
+
+            <p id="delete-warning">
+                Esta ação não pode ser desfeita.
+            </p>
+
+            <p id="delete-error" role="alert" hidden></p>
+
+            <div class="modal-actions">
+                <button type="button" id="delete-cancel" autofocus>
+                    Cancelar
+                </button>
+
+                <button type="submit" id="delete-confirm" class="danger">
+                    Excluir
+                </button>
+            </div>
+        </form>
+
     </dialog>
     <script src="app.js"></script>
 

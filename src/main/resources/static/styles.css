@@ -99,7 +99,7 @@ section {
 }
 
 .bill.paid {
-  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  grid-template-columns: minmax(0, 1fr) repeat(2, auto);
   background-color: #f0fdf4;
   border-color: #bbf7d0;
 }
@@ -237,6 +237,11 @@ button.danger { background: var(--danger); }
       grid-column: 4;
       justify-self: end;
     }
+
+    .bill.paid .toggle {
+      grid-column: 3 / -1;
+      justify-self: center;
+    }
   }
 }
 
@@ -260,10 +265,6 @@ button.danger { background: var(--danger); }
 
   .bill .toggle {
     grid-row: 3;
-  }
-
-  .bill.paid .remove {
-    grid-column: 1 / -1;
   }
 }
 

@@ -97,6 +97,12 @@ public class BillService {
     @Transactional
     public void delete(Long id) {
         Bill bill = findById(id);
+
+        if (bill.getStatus() != BillStatus.PENDING) {
+            throw new IllegalStateException(
+                "Somente contas pendentes podem ser excluídas"
+            );
+        }
         billRepository.delete(Objects.requireNonNull(bill));
     }
 

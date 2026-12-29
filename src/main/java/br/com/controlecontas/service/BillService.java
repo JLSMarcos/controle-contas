@@ -81,8 +81,20 @@ public class BillService {
         if (bill.getStatus() == BillStatus.PAID) {
             throw new IllegalStateException("Conta já está paga");
         }
+
+        LocalDate today = LocalDate.now();
+        LocalDate paymentDate = paidDate != null ? paidDate : today;
+
+        if (paymentDate.isAfter(today)) {
+            throw new IllegalArgumentException(
+                "A data de pagamento não pode ser futura"
+            );
+
+        }
+
         bill.setStatus(BillStatus.PAID);
-        bill.setPaidDate(paidDate != null ? paidDate : LocalDate.now());
+        bill.setPaidDate(paymentDate);
+
         return billRepository.save(bill);
     }
 

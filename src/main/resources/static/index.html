@@ -127,6 +127,62 @@
         </form>
 
     </dialog>
+
+    <dialog id="payment-modal"
+             aria-labelledby="payment-title">
+
+        <form id="payment-form">
+
+            <div class="modal-header">
+                <h2 id="payment-title">
+                    Registrar pagamento
+                </h2>
+
+                <button
+                    type="button"
+                    id="payment-close"
+                    class="modal-close"
+                    aria-label="Fechar janela"
+                    title="Fechar"
+                >
+                    &times;
+                </button>
+
+            </div>
+            <strong id="payment-description"></strong>
+
+            <p id="payment-amount"></p>
+
+            <p id="payment-due-date"></p>
+
+            <label for="payment-date">
+                Data do pagamento
+            </label>
+
+            <input
+                id="payment-date"
+                name="paidDate"
+                type="date"
+                aria-describedby="payment-error"
+                required
+            >
+
+            <p id="payment-error" role="alert" hidden></p>
+
+            <div class="modal-actions">
+                <button type="button" id="payment-cancel">
+                    Cancelar
+                </button>
+
+                <button type="submit" id="payment-confirm" disabled>
+                    Confirmar pagamento
+                </button>
+            </div>
+
+        </form>
+
+    </dialog>
+
     <script src="app.js"></script>
 
 </body>

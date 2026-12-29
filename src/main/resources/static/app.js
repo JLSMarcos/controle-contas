@@ -15,8 +15,20 @@ const deleteCancel = document.getElementById("delete-cancel");
 const deleteConfirm = document.getElementById("delete-confirm");
 const deleteError = document.getElementById("delete-error");
 
+const paymentModal = document.getElementById("payment-modal");
+const paymentDate = document.getElementById("payment-date");
+const paymentDescription = document.getElementById("payment-description");
+const paymentAmount = document.getElementById("payment-amount");
+const paymentDueDate = document.getElementById("payment-due-date");
+const paymentCancel = document.getElementById("payment-cancel");
+const paymentClose = document.getElementById("payment-close");
+const paymentConfirm = document.getElementById("payment-confirm");
+const paymentError = document.getElementById("payment-error");
+const paymentForm = document.getElementById("payment-form");
+
 let editingBillId = null;
 let deletingBillId = null;
+let payingBillId = null;
 
 const listEl = document.getElementById("bill-list");
 const emptyEl = document.getElementById("empty-message");
@@ -103,7 +115,7 @@ function render(bills) {
       }
 
       <button class="small toggle" type="button">
-        ${isPaid ? 'Desfazer Pagamento' : 'Marcar como paga'}
+        ${isPaid ? "Desfazer pagamento" : "Marcar como paga"}
       </button>
 
       ${isPending
@@ -175,8 +187,40 @@ function render(bills) {
 
     let paymentUpdate = false;
 
+    if (!isPaid) {
+      toggle.setAttribute("aria-haspopup", "dialog");
+      toggle.setAttribute("aria-controls", "payment-modal");
+    }
+
     toggle.addEventListener("click", async () => {
       if (toggle.disabled) return;
+
+      if (!isPaid) {
+        payingBillId = bill.id;
+
+        paymentDescription.textContent = bill.description;
+        paymentAmount.textContent = `Valor: ${formatBRL(bill.amount)}`;
+        paymentDueDate.textContent = dueDateText;
+
+        const now = new Date();
+
+        const today = [
+          now.getFullYear(),
+          String(now.getMonth() + 1).padStart(2, "0"),
+          String(now.getDate()).padStart(2, "0")
+        ].join("-");
+
+        paymentDate.max = today;
+        paymentDate.value = today;
+
+        clearpaymentError();
+        paymentConfirm.disabled = false;
+
+        paymentModal.showModal();
+        paymentDate.focus();
+
+        return;
+      }
 
       const hadFocus = document.activeElement === toggle;
 
@@ -188,19 +232,17 @@ function render(bills) {
         paymentAnnouncementEl.textContent = "";
 
         if (!paymentUpdate) {
-          const endpoint = isPaid
-            ? `/api/bills/${bill.id}/reopen`
-            : `/api/bills/${bill.id}/pay`;
+          await api(`/api/bills/${bill.id}/reopen`, {
+            method: "PATCH"
+          });
 
-          await api(endpoint, { method: "PATCH"});
           paymentUpdate = true;
         }
 
         await load();
 
-        paymentAnnouncementEl.textContent = isPaid
-          ? `Pagamento de ${bill.description} desfeito.`
-          : `Pagamento de ${bill.description} confirmado.`;
+        paymentAnnouncementEl.textContent =
+          `Pagamento de ${bill.description} desfeito.`;
 
       } catch (err) {
         if (paymentUpdate) {
@@ -304,6 +346,100 @@ document.getElementById("launch-next").addEventListener("click", async () => {
     await load();
   } catch (err) {
     showFeedback(err.message, "error");
+  }
+});
+
+function clearpaymentError() {
+  paymentError.hidden = true;
+  paymentDate.removeAttribute("aria-invalid");
+}
+
+paymentDate.addEventListener("input", clearpaymentError);
+
+paymentDate.addEventListener("invalid", (event) => {
+  event.preventDefault();
+
+  if (paymentDate.validity.rangeOverflow) {
+    paymentError.textContent =
+    "A data de pagamento não pode ser futura.";
+  } else if (paymentDate.validity.badInput) {
+    paymentError.textContent =
+    "Informe uma data válida.";
+  } else {
+    paymentError.textContent =
+    "Informe a data do pagamento.";
+  }
+
+  paymentError.hidden = false;
+  paymentDate.setAttribute("aria-invalid", "true");
+  paymentDate.focus();
+});
+
+paymentCancel.addEventListener("click", () => {
+    paymentModal.close();
+});
+
+paymentClose.addEventListener("click", () => {
+  paymentCancel.click();
+});
+
+paymentModal.addEventListener("cancel", (event) => {
+  if (paymentConfirm.disabled) {
+    event.preventDefault();
+  }
+});
+
+paymentModal.addEventListener("close", () => {
+  payingBillId = null;
+});
+
+paymentForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (paymentConfirm.disabled || payingBillId == null) return;
+
+  const id = payingBillId;
+  const paidDate = paymentDate.value;
+  const description = paymentDescription.textContent;
+
+  paymentConfirm.disabled = true;
+  paymentCancel.disabled = true;
+  paymentClose.disabled = true;
+  paymentDate.disabled = true;
+  clearpaymentError();
+  clearFeedback();
+  paymentAnnouncementEl.textContent = "";
+
+  try {
+    await api(`/api/bills/${id}/pay?paidDate=${paidDate}`, {
+      method: "PATCH"
+    });
+  } catch (err) {
+    paymentError.textContent = err.message;
+    paymentError.hidden = false;
+    return;
+  } finally {
+    paymentConfirm.disabled = false;
+    paymentCancel.disabled = false;
+    paymentClose.disabled = false;
+    paymentDate.disabled = false;
+  }
+
+  paymentModal.close();
+  paymentAnnouncementEl.textContent = `Pagamento de ${description} confirmado.`;
+
+  const row = document.getElementById(`payment-toggle-${id}`)?.closest(".bill");
+  row?.querySelectorAll("button").forEach(button => {
+    button.disabled = true;
+  });
+
+  try {
+    await load();
+  } catch {
+    showFeedback(
+      "Pagamento registrado. Recarregue a página para atualizar a lista.",
+      "error"
+    );
   }
 });
 

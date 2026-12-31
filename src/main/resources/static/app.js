@@ -38,6 +38,17 @@ const statusFilterEl = document.getElementById("status-filter");
 const feedbackEl = document.getElementById("feedback");
 const paymentAnnouncementEl = document.getElementById("payment-announcement");
 
+const billForm = document.getElementById("bill-form");
+const billFields = billForm.querySelectorAll(".form-field input");
+const billFormError = document.getElementById("bill-form-error");
+
+const billErrorFields = new Map([
+  ["Descrição é obrigatória", "description"],
+  ["Categoria é obrigatória", "category"],
+  ["Valor deve ser maior que zero", "amount"],
+  ["Data de vencimento é obrigatória", "dueDate"]
+]);
+
 const formatBRL = (value) =>
   value == null
     ? "valor a informar"
@@ -58,6 +69,97 @@ function showFeedback(message, type = "ok") {
 function clearFeedback() {
   feedbackEl.hidden = true;
   feedbackEl.textContent = "";
+}
+
+function showBillFormError(message) {
+  billFormError.textContent = message;
+  billFormError.hidden = !message;
+}
+
+function handleBillError(err) {
+  const name = billErrorFields.get(err.message);
+
+  if (name) {
+    const field = billForm.elements[name];
+    setFieldError(field, err.message);
+    field.focus();
+    return;
+  }
+
+  showBillFormError(
+    "Não foi possível confirmar o cadastro. Confira a lista antes de tentar novamente."
+  );
+}
+
+function setFieldError(field, message) {
+  const error = document.getElementById(
+    field.getAttribute("aria-describedby")
+  );
+
+  error.textContent = message;
+  error.hidden = !message;
+
+  if (message) {
+    field.setAttribute("aria-invalid", "true");
+  } else {
+    field.removeAttribute("aria-invalid");
+  }
+}
+
+function getFieldError(field) {
+  const value = field.value.trim();
+
+  if (field.name === "description" && !value) {
+    return "Informe a descrição";
+  }
+
+  if (field.name === "category" && !value ) {
+    return "Informe a categoria.";
+  }
+
+  if (field.name === "amount") {
+    if (field.validity.badInput) {
+      return "Informe um valor válido";
+    }
+
+     if (!value) return "";
+
+     if (field.valueAsNumber <= 0) {
+      return "O valor deve ser maior que zero.";
+     }
+
+     if (field.validity.stepMismatch) {
+      return "Use no máximo duas casas decimais";
+     }
+  }
+
+  if (field.name === "dueDate") {
+    if (field.validity.badInput) {
+      return "Informe uma data válida.";
+    }
+
+    if (!value && !billForm.elements.recurring.checked) {
+      return "Informe a data de vencimento.";
+    }
+
+  }
+  return "";
+}
+
+function validateBillForm() {
+  for (const field of billFields) {
+    setFieldError(field, getFieldError(field));
+  }
+
+  const firstInvalid = billForm.querySelector(
+    '[aria-invalid="true"]'
+  );
+
+  if (firstInvalid) {
+    firstInvalid.focus();
+    return false;
+  }
+  return true;
 }
 
 async function api(path, options = {}) {
@@ -298,15 +400,39 @@ statusFilterEl.addEventListener("change", async () => {
   }
 });
 
-document.getElementById("bill-form").addEventListener("submit", async (event) => {
+for (const field of billFields) {
+  field.addEventListener("input", () => {
+    if (field.hasAttribute("aria-invalid")) {
+      setFieldError(field, getFieldError(field));
+    }
+  });
+}
+
+billForm.elements.recurring.addEventListener("change", () => {
+  const field = billForm.elements.dueDate;
+  setFieldError(field, getFieldError(field));
+});
+
+billForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+
+  const addButton = billForm.querySelector('button[type="submit"]');
+
+  if (addButton.disabled) return;
+
+  clearFeedback();
+  showBillFormError("");
+
+  if (!validateBillForm()) return;
+
   const form = new FormData(event.target);
   const dueDate = form.get("dueDate") || null;
   const recurring = form.get("recurring") === "on";
   const amountRaw = form.get("amount");
 
+  addButton.disabled = true;
+
   try {
-    clearFeedback();
     await api("/api/bills", {
       method: "POST",
       body: JSON.stringify({
@@ -320,11 +446,22 @@ document.getElementById("bill-form").addEventListener("submit", async (event) =>
         status: "PENDING",
       }),
     });
-    event.target.reset();
-    showFeedback("Conta cadastrada.");
-    await load();
   } catch (err) {
-    showFeedback(err.message, "error");
+    handleBillError(err);
+    return;
+  } finally {
+    addButton.disabled = false;
+  }
+
+  billForm.reset();
+
+  try {
+    await load();
+    showFeedback("Conta cadastrada.");
+  } catch {
+    showBillFormError(
+      "Conta cadastrada. Recarregue a página para atualizar a lista."
+    );
   }
 });
 

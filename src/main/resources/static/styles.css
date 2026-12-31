@@ -183,6 +183,35 @@ form {
   gap: 0.75rem;
 }
 
+#bill-form .form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+#bill-form input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+}
+
+#bill-form input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+#bill-form .field-error,
+#bill-form .form-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#bill-form .form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 input, select, button {
   padding: 0.65rem 0.8rem;
   border-radius: 8px;

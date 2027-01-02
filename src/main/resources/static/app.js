@@ -42,6 +42,12 @@ const billForm = document.getElementById("bill-form");
 const billFields = billForm.querySelectorAll(".form-field input");
 const billFormError = document.getElementById("bill-form-error");
 
+const billFormSuccess = document.getElementById("bill-form-success");
+const launchNextSuccess = document.getElementById("launch-next-success");
+
+const SUCCESS_DURATION_MS = 4000;
+const successTimers = new Map();
+
 const billErrorFields = new Map([
   ["Descrição é obrigatória", "description"],
   ["Categoria é obrigatória", "category"],
@@ -69,6 +75,38 @@ function showFeedback(message, type = "ok") {
 function clearFeedback() {
   feedbackEl.hidden = true;
   feedbackEl.textContent = "";
+}
+
+function clearSuccess(element) {
+  clearTimeout(successTimers.get(element));
+  successTimers.delete(element);
+  element.textContent = "";
+}
+
+function showSuccess(element, message) {
+  clearSuccess(element);
+  element.textContent = message;
+
+  const timer = setTimeout(() => {
+    clearSuccess(element);
+  }, SUCCESS_DURATION_MS);
+
+  successTimers.set(element, timer);
+}
+
+function getLaunchMessage(count, next) {
+  const month = String(next.getMonth() + 1).padStart(2, "0");
+  const period = `${month}/${next.getFullYear()}`;
+
+  if (count === 0) {
+    return `Nenhum novo vencimento para ${period}.`;
+  }
+
+  if (count === 1) {
+    return `1 vencimento gerado para ${period}.`;
+  }
+
+  return `${count} vencimentos gerados para ${period}.`;
 }
 
 function showBillFormError(message) {
@@ -208,6 +246,15 @@ function render(bills) {
           <div class="bill-details">
             <div class="name"></div>
             <div class="meta"></div>
+            ${isPending
+              ? `<div
+                    id="edit-success-${bill.id}"
+                    class="edit-success"
+                    role="status"
+                    aria-atomic="true"
+                ></div>`
+                :""
+            }
           </div>
       </div>
       <div class="amount"></div>
@@ -421,6 +468,7 @@ billForm.addEventListener("submit", async (event) => {
   if (addButton.disabled) return;
 
   clearFeedback();
+  clearSuccess(billFormSuccess);
   showBillFormError("");
 
   if (!validateBillForm()) return;
@@ -457,7 +505,7 @@ billForm.addEventListener("submit", async (event) => {
 
   try {
     await load();
-    showFeedback("Conta cadastrada.");
+    showSuccess(billFormSuccess, "Conta cadastrada com sucesso.");
   } catch {
     showBillFormError(
       "Conta cadastrada. Recarregue a página para atualizar a lista."
@@ -465,24 +513,47 @@ billForm.addEventListener("submit", async (event) => {
   }
 });
 
-document.getElementById("launch-next").addEventListener("click", async () => {
+document.getElementById("launch-next").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+
+  if (button.disabled) return;
+
   const now = new Date();
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+  button.disabled = true;
+  clearFeedback();
+  clearSuccess(launchNextSuccess);
+
   try {
-    clearFeedback();
     const created = await api("/api/bills/launch-next-month", {
       method: "POST",
       body: JSON.stringify({ year: next.getFullYear(), month: next.getMonth() + 1 }),
     });
-    const count = Array.isArray(created) ? created.length : 0;
-    showFeedback(
-      count > 0
-        ? `${count} conta(s) recorrente(s) lançada(s) para ${String(next.getMonth() + 1).padStart(2, "0")}/${next.getFullYear()}.`
-        : "Nenhuma conta nova lançada (já existentes ou sem dia de vencimento)."
-    );
-    await load();
+    if (!Array.isArray(created)) {
+      throw new Error(
+        "Não foi possível confirmar o resultado. Confira a lista antes de tentar novamente."
+      );
+    }
+
+    const message = getLaunchMessage(created.length, next);
+
+    try {
+      await load();
+    } catch {
+      showFeedback(
+        `${message} Recarregue a página para atualizar a lista.`,
+        "error"
+      );
+      return;
+    }
+
+    showSuccess(launchNextSuccess, message);
+
   } catch (err) {
     showFeedback(err.message, "error");
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -639,6 +710,7 @@ editForm.addEventListener("submit", async (event) => {
 
     if (editSave.disabled) return;
 
+    const billId = editingBillId;
     const amount = editAmount.valueAsNumber;
 
     if (!Number.isFinite(amount)) {
@@ -647,18 +719,18 @@ editForm.addEventListener("submit", async (event) => {
         return;
     }
 
+    clearFeedback();
     editSave.disabled = true;
     editError.hidden = true;
 
     try {
-        await api(`/api/bills/${editingBillId}/amount`, {
+        await api(`/api/bills/${billId}/amount`, {
             method: "PATCH",
             body: JSON.stringify({ amount }),
         });
 
         editModal.close();
 
-        showFeedback("Valor atualizado com sucesso.");
     } catch (err) {
         editError.textContent = err.message;
         editError.hidden = false;
@@ -669,6 +741,14 @@ editForm.addEventListener("submit", async (event) => {
 
     try {
         await load();
+
+        const editSuccess = document.getElementById(
+            `edit-success-${billId}`
+        );
+
+        if (editSuccess) {
+            showSuccess(editSuccess, "Valor atualizado com sucesso.");
+        }
     } catch (err) {
         showFeedback(
             "Valor salvo, mas não foi possível atualizar a lista.",

@@ -80,6 +80,28 @@ section {
 .feedback.error { background: #fdecea; color: var(--danger); border: 1px solid #f5c2c0; }
 .feedback.ok { background: #e8f5ee; color: var(--ok); border: 1px solid #b7e4cc; }
 
+.success-message {
+  color: var(--ok);
+  font-size: 0.87rem;
+  font-weight: 500;
+  line-height: 1.4;
+  min-height: 1.4em;
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.edit-success {
+  color: var(--ok);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.edit-success:not(:empty) {
+  margin-top: 0.25rem;
+}
+
 .bill-list {
   list-style: none;
   padding: 0;
